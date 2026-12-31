@@ -1,6 +1,7 @@
 package app.coserslove.plus;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.webkit.*;
 import android.view.*;
