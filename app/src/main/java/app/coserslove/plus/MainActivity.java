@@ -82,19 +82,30 @@ public class MainActivity extends Activity {
     }
 
     private void injectAdFilter(WebView view) {
+        // Site inspection: ad slots are exposed as standalone "广告"/"推广" markers
+        // in the video feed and album pages; promo navigation links point to
+        // www.bili-fun.com and toteling.xyz; homepage promoted cards link to
+        // use.gameossip.com. Do not blanket-hide generic CSS classes containing "ad".
         String script =
             "(function(){"
             + "if(window.__clpAdFilterInstalled){window.__clpCleanAds&&window.__clpCleanAds();return;}"
             + "window.__clpAdFilterInstalled=true;"
-            + "var blockedHosts=['use.gameossip.com','bili-fun.com','toteling.xyz'];"
+            + "var promoHosts=['use.gameossip.com','www.bili-fun.com','bili-fun.com','toteling.xyz'];"
             + "function hostOf(a){try{return new URL(a.href,location.href).hostname.toLowerCase();}catch(e){return '';}}"
-            + "function isBlocked(a){var h=hostOf(a);return blockedHosts.some(function(x){return h===x||h.endsWith('.'+x);});}"
-            + "function hideAdLink(a){var p=a;for(var i=0;i<5&&p&&p.parentElement;i++){if(p.matches('article,li'))break;p=p.parentElement;}if(p&&p!==document.body)p.style.setProperty('display','none','important');else a.style.setProperty('display','none','important');}"
+            + "function isPromoHost(h){return promoHosts.some(function(x){return h===x||h.endsWith('.'+x);});}"
+            + "function hidePromoLink(a){var n=a;for(var i=0;i<5&&n&&n.parentElement;i++){if(n.matches('li,article'))break;n=n.parentElement;}if(n&&n!==document.body)n.remove();else a.remove();}"
+            + "function markerText(el){return /^(广告|推广|Promoted|Sponsored|Advertisement)$/i.test((el.textContent||'').replace(/\\s+/g,' ').trim());}"
             + "function clean(){"
-            + "document.querySelectorAll('a[href]').forEach(function(a){"
-            + "var t=(a.innerText||a.textContent||'').trim();"
-            + "if(isBlocked(a)){hideAdLink(a);return;}"
-            + "if(/^(推广|广告|Sponsored|Promotion)$/i.test(t)){hideAdLink(a);}"
+            + "document.querySelectorAll('a[href]').forEach(function(a){var h=hostOf(a);if(isPromoHost(h))hidePromoLink(a);});"
+            + "var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT);var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);"
+            + "nodes.forEach(function(el){if(!markerText(el)||el.children.length>0)return;"
+            + "var box=el;for(var j=0;j<4&&box.parentElement&&box.parentElement!==document.body;j++){"
+            + "var p=box.parentElement;var hasPromoLink=!!p.querySelector('a[href]')&&Array.from(p.querySelectorAll('a[href]')).some(function(a){return isPromoHost(hostOf(a));});"
+            + "var hasFrame=!!p.querySelector('iframe,ins[data-ad], [data-ad-slot]');"
+            + "if(hasPromoLink||hasFrame){box=p;break;}"
+            + "if(p.children.length>3)break;box=p;"
+            + "}"
+            + "if(box&&box!==document.body)box.remove();"
             + "});"
             + "}"
             + "window.__clpCleanAds=clean;clean();"
