@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
             + "var promoHosts=['use.gameossip.com','www.bili-fun.com','bili-fun.com','toteling.xyz'];"
             + "function hostOf(a){try{return new URL(a.href,location.href).hostname.toLowerCase();}catch(e){return '';}}"
             + "function isPromoHost(h){return promoHosts.some(function(x){return h===x||h.endsWith('.'+x);});}"
-            + "function hidePromoLink(a){var n=a;for(var i=0;i<5&&n&&n.parentElement;i++){if(n.matches('li,article'))break;n=n.parentElement;}if(n&&n!==document.body)n.remove();else a.remove();}"
+            + "function hidePromoLink(a){var n=a.closest('li,article');if(n)n.remove();else a.remove();}"
             + "function markerText(el){return /^(广告|推广|Promoted|Sponsored|Advertisement)$/i.test((el.textContent||'').replace(/\\s+/g,' ').trim());}"
             + "function clean(){"
             + "document.querySelectorAll('a[href]').forEach(function(a){var h=hostOf(a);if(isPromoHost(h))hidePromoLink(a);});"
